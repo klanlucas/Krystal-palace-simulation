@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#091421">
+<title>KRYSTAL PALACE | Simulateur d'ascenseur 3D</title>
+<style>
+:root{--bg:#08121f;--panel:#101f32;--panel2:#172a41;--line:#29435f;--txt:#edf5ff;--muted:#9db2ca;--cyan:#54d7e8;--green:#53d6a0;--red:#ff6878;--amber:#ffca73}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#1c3a56 0,#0b1929 48%,#070e17 100%);color:var(--txt);font:14px/1.45 Inter,system-ui,Segoe UI,Arial,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px clamp(14px,3vw,30px);border-bottom:1px solid var(--line);background:#081421e8}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:12px;border:1px solid #38718a;background:#12344a;display:grid;place-items:center;color:#80e8f2;font-weight:900;font-size:17px}.brand h1{margin:0;font-size:16px;letter-spacing:.12em}.brand p{margin:2px 0 0;color:var(--muted);font-size:11px}.headtag{border:1px solid #2b6b7e;color:#a5eff5;border-radius:30px;padding:7px 12px;font-size:10px;letter-spacing:.1em}
+main{max-width:1500px;margin:auto;padding:16px;display:grid;grid-template-columns:minmax(0,1.45fr) minmax(330px,.85fr);gap:15px}
+.card{background:linear-gradient(155deg,#14263cee,#0d1a2aee);border:1px solid var(--line);border-radius:15px;overflow:hidden;box-shadow:0 14px 40px #0004}
+.cardhead{padding:13px 15px;display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #263e58}.cardhead h2{margin:0;font-size:12px;letter-spacing:.1em}.muted{color:var(--muted);font-size:11px}
+#stage{height:min(70vh,700px);min-height:430px;position:relative;background:radial-gradient(ellipse at 50% 45%,#203d58,#0a1726 72%)}canvas{display:block;width:100%;height:100%;touch-action:none}
+.hud{position:absolute;top:12px;left:12px;display:grid;gap:7px;pointer-events:none}.hudbox{background:#071321d9;border:1px solid #38536f;border-radius:9px;padding:7px 10px;min-width:120px;backdrop-filter:blur(8px)}.hudbox span{display:block;color:#92abc4;font-size:9px;letter-spacing:.1em;text-transform:uppercase}.hudbox b{font-size:16px}.viewtools{position:absolute;right:12px;top:12px;display:flex;gap:6px}.tool{border:1px solid #45617e;background:#0b1b2bdc;color:#e5f1ff;padding:7px 9px;border-radius:8px;font-size:11px;cursor:pointer}.hint{position:absolute;bottom:11px;left:12px;background:#071321c9;padding:6px 9px;border-radius:7px;color:#b3c6da;font-size:10px}
+.side{display:grid;gap:15px;align-content:start}.section{padding:14px 15px}.section h3{font-size:11px;color:#a9bfd6;letter-spacing:.12em;margin:0 0 11px;text-transform:uppercase}
+.readout{background:#071421;border:1px solid #294760;border-radius:11px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px}.readout small{display:block;color:var(--muted);font-size:9px;letter-spacing:.08em}.readout strong{font-size:25px;color:var(--cyan)}.readout .state{text-align:right;color:var(--green);font-size:11px}
+.floorgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.floor{background:#192d45;color:var(--txt);border:1px solid #38536f;border-radius:8px;padding:10px 2px;font-weight:750;cursor:pointer}.floor.active{background:#14506a;border-color:#5ed9ec;box-shadow:0 0 12px #39c4dc35}.floor:disabled{opacity:.4;cursor:not-allowed}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:9px}.btn{border:1px solid #3b5571;background:#1a3049;color:#eaf4ff;border-radius:8px;padding:9px;font-weight:650;font-size:11px;cursor:pointer}.btn:hover,.tool:hover{border-color:var(--cyan)}.btn.green{border-color:#2c775c;color:#9df0c7}.btn.red{border-color:#803e4c;color:#ffabb5}
+.notice{padding:9px 10px;border-radius:8px;border:1px solid #2b6b50;background:#123528;color:#a0edc7;font-size:10px;margin-top:9px}.notice.warn{border-color:#82612e;background:#392a17;color:#ffdc9d}.notice.danger{border-color:#803b4b;background:#3b1d27;color:#ffadb7}
+.metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}.metric{background:#182b42;border:1px solid #2b435e;border-radius:9px;padding:9px}.metric span{display:block;color:#9db2ca;font-size:9px}.metric b{font-size:16px}.meter{height:7px;background:#2b4058;border-radius:8px;overflow:hidden;margin-top:7px}.meter i{display:block;height:100%;background:linear-gradient(90deg,#36afd0,#52d6a0);width:31.25%;transition:width .2s}
+.rangehead{display:flex;justify-content:space-between;margin:10px 0 4px;color:#a9bfd6;font-size:10px}.range{width:100%;accent-color:var(--cyan)}
+.specs{display:grid;grid-template-columns:1fr 1fr;gap:7px}.spec{padding:8px;background:#172940;border-radius:8px}.spec b{display:block;font-size:11px}.spec span{color:var(--muted);font-size:9px}
+.log{height:86px;overflow:auto;white-space:pre-line;background:#071321;border:1px solid #2b425c;border-radius:8px;padding:8px;font-size:10px;color:#b9cce0}
+.queue{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;min-height:20px}.chip{border:1px solid #3c617d;color:#aeeaf2;background:#102b40;border-radius:20px;padding:3px 8px;font-size:9px}
+footer{max-width:1500px;margin:auto;padding:0 16px 20px;color:#829bb5;font-size:10px}
+@media(max-width:930px){main{grid-template-columns:1fr}.side{grid-template-columns:1fr 1fr}.side .card:last-child{grid-column:1/-1}#stage{height:56vh}}
+@media(max-width:600px){header{padding:11px}.headtag{display:none}main{padding:9px;gap:10px}.side{grid-template-columns:1fr}.side .card:last-child{grid-column:auto}#stage{min-height:360px;height:48vh}.brand h1{font-size:13px}.brand p{font-size:10px}}
+</style>
+</head>
+<body>
+<header><div class="brand"><div class="logo">KP</div><div><h1>KRYSTAL PALACE</h1><p>Simulation 3D d'un ascenseur électrique à traction</p></div></div><div class="headtag">VERSION SOUTENANCE · MODÈLE PÉDAGOGIQUE</div></header>
+<main>
+<section class="card">
+ <div class="cardhead"><h2>VISUALISATION 3D — GAINE, CABINE ET MACHINERIE</h2><span class="muted">Rotation : glisser · Zoom : molette ou pincement</span></div>
+ <div id="stage"><canvas id="view"></canvas>
+  <div class="hud"><div class="hudbox"><span>Étage cabine</span><b id="hudFloor">RDC</b></div><div class="hudbox"><span>État du système</span><b id="hudState" style="font-size:12px;color:#62dfa9">À L'ARRÊT</b></div></div>
+  <div class="viewtools"><button class="tool" id="home">⌂ Vue initiale</button><button class="tool" id="cut">Masquer structure</button></div>
+  <div class="hint">Maquette 3D interactive · dimensions visuelles schématiques</div>
+ </div>
+</section>
+<div class="side">
+ <section class="card"><div class="section">
+  <h3>Commande de cabine</h3>
+  <div class="readout"><div><small>POSITION</small><strong id="floorText">RDC</strong></div><div class="state" id="status">● À l'arrêt<br><small>Portes fermées</small></div></div>
+  <h3 style="margin-top:14px">Appel d'étage</h3>
+  <div class="floorgrid"><button class="floor active" data-floor="0">RDC</button><button class="floor" data-floor="1">R+1</button><button class="floor" data-floor="2">R+2</button><button class="floor" data-floor="3">R+3</button><button class="floor" data-floor="4">R+4</button></div>
+  <div class="queue" id="queue"><span class="muted">Aucun appel en attente</span></div>
+  <div class="actions"><button class="btn green" id="open">↔ Ouvrir les portes</button><button class="btn" id="close">⇥ Fermer les portes</button><button class="btn red" id="stop">■ Arrêt d'urgence</button><button class="btn" id="reset">↻ Réinitialiser</button></div>
+  <div class="notice" id="notice">Système prêt — aucune anomalie détectée.</div>
+ </div></section>
+ <section class="card"><div class="section">
+  <h3>Supervision en temps réel</h3><div class="metrics">
+   <div class="metric"><span>Vitesse</span><b id="speed">0,00 m/s</b></div><div class="metric"><span>Position</span><b id="position">0,0 m</b></div>
+   <div class="metric"><span>Charge</span><b id="loadVal">250 kg</b></div><div class="metric"><span>État des portes</span><b id="doorVal">Fermées</b></div>
+  </div>
+  <div class="rangehead"><label for="load">Charge transportée simulée</label><b id="loadLabel">250 / 800 kg</b></div><input class="range" id="load" type="range" min="0" max="1000" step="10" value="250"><div class="meter"><i id="loadMeter"></i></div>
+  <div class="rangehead"><span>Surveillance de charge</span><b id="loadState">Admissible</b></div>
+ </div></section>
+ <section class="card"><div class="section">
+  <h3>Caractéristiques de l'étude</h3><div class="specs">
+   <div class="spec"><b>5 niveaux</b><span>RDC à R+4</span></div><div class="spec"><b>16 m</b><span>Course totale · 4 m/niveau</span></div>
+   <div class="spec"><b>800 kg</b><span>10 personnes</span></div><div class="spec"><b>1,5 m/s</b><span>Vitesse nominale</span></div>
+   <div class="spec"><b>11 kW</b><span>Puissance moteur étudiée</span></div><div class="spec"><b>3 × 400 V</b><span>50 Hz triphasé</span></div>
+   <div class="spec"><b>1,10 × 1,40 m</b><span>Dimensions cabine</span></div><div class="spec"><b>0,90 × 2,00 m</b><span>Portes automatiques</span></div>
+   <div class="spec"><b>Variateur de fréquence</b><span>Commande de vitesse</span></div><div class="spec"><b>API programmable</b><span>Gestion des séquences</span></div>
+  </div>
+  <h3 style="margin-top:14px">Journal des événements</h3><div class="log" id="log">Système initialisé — cabine au RDC.\nSupervision pédagogique active.</div>
+ </div></section>
+</div>
+</main>
+<footer>Outil de démonstration académique uniquement. Cette maquette ne commande aucun ascenseur réel et ne constitue pas une validation de conformité. Les fonctions de sécurité réelles (verrouillages, parachute, limiteur de vitesse, chaîne de sécurité) doivent être conçues et validées indépendamment du logiciel de visualisation.</footer>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const $=id=>document.getElementById(id),canvas=$('view'),stage=$('stage');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+const scene=new THREE.Scene();scene.background=new THREE.Color('#0b1928');scene.fog=new THREE.Fog('#0b1928',24,48);
+const camera=new THREE.PerspectiveCamera(42,1,.1,100);
+scene.add(new THREE.HemisphereLight(0xc7e5ff,0x26374a,2.1));
+const sun=new THREE.DirectionalLight(0xffffff,2.8);sun.position.set(9,18,11);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
+const mat=(c,m=0,r=.55)=>new THREE.MeshStandardMaterial({color:c,metalness:m,roughness:r});
+const concrete=mat('#40556c',.12,.82),steel=mat('#9aafc1',.75,.28),dark=mat('#192b40',.2,.55),cabmat=mat('#b9cbd9',.55,.27),gold=mat('#c9a866',.5,.32),glass=new THREE.MeshStandardMaterial({color:'#5bc8dc',transparent:true,opacity:.12,roughness:.2});
+function cube(g,x,y,z,w,h,d,m){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;g.add(o);return o}
+const structure=new THREE.Group();scene.add(structure);
+cube(structure,0,-.25,0,7,.5,6,dark);
+for(let i=0;i<5;i++){let y=i*4;cube(structure,0,y,0,7,.16,6,concrete);cube(structure,0,y+.1,0,7,.025,6,gold)}
+for(let x of [-1.65,1.65])for(let z of [-1.45,1.45])cube(structure,x,8,z,.15,16.2,.15,steel);
+cube(structure,0,8,-1.48,3.4,16.2,.1,glass);
+for(let x of [-1.72,1.72])cube(structure,x,8,0,.1,16.2,2.95,glass);
+for(let x of [-1.02,1.02])cube(structure,x,8,-.65,.08,16,.08,steel);
+for(let i=0;i<5;i++)cube(structure,0,i*4+.3,1.53,3.3,.07,.1,steel);
+cube(structure,0,16.42,-.45,2.8,.35,2.1,dark);cube(structure,0,16.68,-.45,1.15,.18,1,gold);
+const pulley=new THREE.Mesh(new THREE.TorusGeometry(.52,.065,12,36),steel);pulley.position.set(0,16.05,-.55);pulley.rotation.y=Math.PI/2;structure.add(pulley);
+// Landing level labels
+for(let i=0;i<5;i++){const board=new THREE.Group();board.position.set(2.25,i*4,1.3);scene.add(board);cube(board,0,.12,0,.9,.24,.12,dark);let c=document.createElement('canvas');c.width=256;c.height=96;let ctx=c.getContext('2d');ctx.fillStyle='#0a1929';ctx.fillRect(0,0,256,96);ctx.fillStyle='#70e5ee';ctx.font='bold 50px Arial';ctx.textAlign='center';ctx.fillText(i===0?'RDC':'R+'+i,128,66);let tex=new THREE.CanvasTexture(c);let sign=new THREE.Mesh(new THREE.PlaneGeometry(.78,.29),new THREE.MeshBasicMaterial({map:tex}));sign.position.set(0,.13,.07);board.add(sign)}
+// Elevator car and doors
+const car=new THREE.Group();scene.add(car);
+cube(car,0,1.05,0,2.25,2.1,2.1,cabmat);cube(car,0,2.12,0,2.32,.1,2.18,steel);cube(car,0,.07,0,2.25,.14,2.1,dark);
+cube(car,0,1.08,-1.04,2.04,1.9,.035,dark);for(let x of [-1.1,1.1])cube(car,x,1.08,0,.08,1.92,2.1,steel);
+cube(car,0,1.2,-1.015,.88,1.48,.02,glass);cube(car,.72,1.2,1.06,.1,1.48,.04,gold);
+const lamp=new THREE.Mesh(new THREE.BoxGeometry(1.25,.025,1.25),new THREE.MeshBasicMaterial({color:'#effaff'}));lamp.position.set(0,2.03,0);car.add(lamp);
+const left=cube(car,-.48,1.05,1.075,.98,1.95,.07,steel),right=cube(car,.48,1.05,1.075,.98,1.95,.07,steel);
+cube(car,0,.12,1.12,2.1,.08,.12,dark);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(200,200),mat('#091522',.1,.9));ground.rotation.x=-Math.PI/2;ground.position.y=-.55;ground.receiveShadow=true;scene.add(ground);
+// Simple passenger silhouettes for visual scale
+const people=new THREE.Group();car.add(people);
+for(let i=0;i<4;i++){let body=new THREE.Mesh(new THREE.CylinderGeometry(.12,.16,.65,12),mat(['#4d9fbe','#b68a5d','#58b68d','#a67fb7'][i]));body.position.set(-.65+i*.42,.48,.05);people.add(body);let head=new THREE.Mesh(new THREE.SphereGeometry(.13,12,10),mat('#d8ae8b'));head.position.set(-.65+i*.42,.88,.05);people.add(head)}
+let theta=.62,phi=1.05,radius=21,target=new THREE.Vector3(0,7.8,0),drag=false,lastX=0,lastY=0;
+function cameraUpdate(){phi=Math.max(.25,Math.min(1.48,phi));camera.position.set(target.x+radius*Math.sin(phi)*Math.sin(theta),target.y+radius*Math.cos(phi),target.z+radius*Math.sin(phi)*Math.cos(theta));camera.lookAt(target)}
+function resize(){let w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}window.addEventListener('resize',resize);resize();cameraUpdate();
+canvas.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointerup',()=>drag=false);canvas.addEventListener('pointercancel',()=>drag=false);
+canvas.addEventListener('pointermove',e=>{if(!drag)return;theta-=(e.clientX-lastX)*.008;phi+=(e.clientY-lastY)*.006;lastX=e.clientX;lastY=e.clientY;cameraUpdate()});
+canvas.addEventListener('wheel',e=>{radius=Math.max(10,Math.min(34,radius+e.deltaY*.018));cameraUpdate()},{passive:true});
+$('home').onclick=()=>{theta=.62;phi=1.05;radius=21;target.set(0,7.8,0);cameraUpdate()};
+let hidden=false;$('cut').onclick=()=>{hidden=!hidden;structure.visible=!hidden;$('cut').textContent=hidden?'Afficher structure':'Masquer structure'};
+let floor=0,pos=0,speed=0,moving=false,doorOpen=false,doorAnimating=false,doorStart=0,doorTarget=0,emergency=false,moveStart=0,moveDuration=0,from=0,to=0,queue=[],pending=null;
+const names=['RDC','R+1','R+2','R+3','R+4'];let lastDoorUpdate=0;
+function log(s){$('log').textContent=new Date().toLocaleTimeString('fr-FR')+' — '+s+'\n'+$('log').textContent}
+function notify(s,type=''){let n=$('notice');n.textContent=s;n.className='notice '+type}
+function setStatus(s){$('status').innerHTML='● '+s+'<br><small>'+(doorOpen?'Portes ouvertes':doorAnimating?(doorTarget?'Ouverture des portes':'Fermeture des portes'):'Portes fermées')+'</small>';$('hudState').textContent=s.toUpperCase()}
+function update(){let f=Math.max(0,Math.min(4,Math.round(pos/4)));$('floorText').textContent=names[floor];$('hudFloor').textContent=names[floor];$('position').textContent=pos.toFixed(1).replace('.',',')+' m';$('speed').textContent=speed.toFixed(2).replace('.',',')+' m/s';$('doorVal').textContent=doorOpen?'Ouvertes':'Fermées';document.querySelectorAll('.floor').forEach(b=>{b.classList.toggle('active',+b.dataset.floor===floor);b.disabled=moving||emergency});$('queue').innerHTML=queue.length?queue.map(x=>'<span class="chip">'+names[x]+'</span>').join(''):'<span class="muted">Aucun appel en attente</span>'}
+function setDoors(open){if(moving||emergency&&open)return;doorTarget=open?1:0;doorAnimating=true;doorStart=performance.now();log(open?'Ouverture des portes':'Fermeture des portes')}
+function startMove(t){if(t===floor){setDoors(true);return}moving=true;from=pos;to=t*4;moveStart=performance.now();moveDuration=Math.max(1400,Math.abs(to-from)/1.5*1000);setStatus(t>floor?'Montée':'Descente');notify('Déplacement vers '+names[t]+' en cours.');log('Départ vers '+names[t])}
+function request(t){if(emergency){notify('Arrêt d’urgence actif : réinitialiser avant toute commande.','danger');return}if(moving){if(t!==floor&&!queue.includes(t))queue.push(t);update();log('Appel mémorisé : '+names[t]);return}if(t===floor){if(!doorOpen)setDoors(true);return}if(doorOpen||doorAnimating){pending=t;setDoors(false);return}startMove(t)}
+function nextCall(){if(queue.length&&!emergency&&!moving&&!doorOpen&&!doorAnimating){let t=queue.shift();startMove(t);update()}}
+document.querySelectorAll('.floor').forEach(b=>b.addEventListener('click',()=>request(+b.dataset.floor)));
+$('open').onclick=()=>{if(!moving)setDoors(true)};$('close').onclick=()=>{if(!moving)setDoors(false)};
+$('stop').onclick=()=>{emergency=true;moving=false;doorAnimating=false;speed=0;queue=[];setStatus('ARRÊT D’URGENCE');notify('Arrêt d’urgence simulé : mouvement interrompu.','danger');log('ARRÊT D’URGENCE activé');update()};
+$('reset').onclick=()=>{moving=false;doorAnimating=false;emergency=false;speed=0;pos=0;floor=0;doorOpen=false;pending=null;queue=[];car.position.y=0;left.position.x=-.48;right.position.x=.48;setStatus('À l’arrêt');notify('Système réinitialisé au RDC.');log('Réinitialisation au RDC');update()};
+$('load').addEventListener('input',e=>{let v=+e.target.value;$('loadVal').textContent=v+' kg';$('loadLabel').textContent=v+' / 800 kg';$('loadMeter').style.width=Math.min(100,v/800*100)+'%';$('loadState').textContent=v>800?'Surcharge':'Admissible';notify(v>800?'Surcharge détectée : nouveau départ interdit.':'Charge admissible. ',v>800?'danger':'')});
+function animate(now){
+ requestAnimationFrame(animate);
+ if(moving&&!emergency){let p=Math.min(1,(now-moveStart)/moveDuration);let eased=p*p*(3-2*p);pos=from+(to-from)*eased;let derivative=6*p*(1-p);speed=Math.abs(to-from)/ (moveDuration/1000)*derivative;car.position.y=pos;if(p>=1){moving=false;pos=to;floor=Math.round(pos/4);speed=0;car.position.y=pos;setStatus('À l’arrêt');notify('Arrivée au '+names[floor]+' — cabine immobilisée.');log('Arrivée au '+names[floor]);update();setTimeout(()=>{if(!emergency){setDoors(true)}},350)}}
+ if(doorAnimating){let p=Math.min(1,(now-doorStart)/650),v=doorTarget?p:1-p;left.position.x=-.48-v*.47;right.position.x=.48+v*.47;if(p>=1){doorAnimating=false;doorOpen=!!doorTarget;if(!doorOpen&&pending!==null){let t=pending;pending=null;startMove(t)}else if(doorOpen&&queue.length){setTimeout(()=>{if(!emergency&&!moving){setDoors(false);setTimeout(nextCall,700)}},1100)}setStatus(moving?(to>from?'Montée':'Descente'):'À l’arrêt');update()}}
+ $('position').textContent=pos.toFixed(1).replace('.',',')+' m';$('speed').textContent=speed.toFixed(2).replace('.',',')+' m/s';$('doorVal').textContent=doorOpen?'Ouvertes':doorAnimating?(doorTarget?'Ouverture…':'Fermeture…'):'Fermées';
+ renderer.render(scene,camera);
+}
+update();requestAnimationFrame(animate);
+</script>
+</body>
+</html>
