@@ -143,12 +143,14 @@ const shaft=new THREE.Group();structure.add(shaft);
 for(const x of [-1.35,1.35]) cube(shaft,x,10,0,.16,20.15,.18,steel);
 for(const z of [-1.15,1.15]) cube(shaft,0,10,z,2.8,20.15,.13,shaftGlass);
 for(const x of [-1.48,1.48]) cube(shaft,x,10,1.2,.12,20.15,.12,dark);
+const landingDoors=[];
 for(let i=0;i<5;i++){
   const y=i*4;
-  // Landing door frame and two door leaves on the front of each floor.
+  // Landing door frame and two animated leaves at every floor.
   cube(shaft,0,y+1.02,1.28,2.05,2.08,.10,dark);
-  cube(shaft,-.49,y+1.02,1.35,.94,1.94,.055,steel);
-  cube(shaft,.49,y+1.02,1.35,.94,1.94,.055,steel);
+  const dl=cube(shaft,-.49,y+1.02,1.35,.94,1.94,.055,steel);
+  const dr=cube(shaft,.49,y+1.02,1.35,.94,1.94,.055,steel);
+  landingDoors.push({left:dl,right:dr});
   cube(shaft,0,y+.06,1.35,2.05,.10,.18,gold);
 }
 for(const x of [-1.05,1.05]) cube(shaft,x,10,.48,.055,20,.055,steel);
@@ -215,18 +217,18 @@ cube(car,-.47,1.05,1.08,.025,1.88,.018,gold);cube(car,.47,1.05,1.08,.025,1.88,.0
 // Simple but recognizable 3D people, already distributed in offices, hall and stairs.
 function makePerson(color='#4d9fbe'){
   const g=new THREE.Group();
-  const skin=mat('#d8ae8b',0,.8),clothes=mat(color,.02,.72),pants=mat('#34465d',0,.85),shoe=mat('#1b2531',0,.9);
-  const body=new THREE.Mesh(new THREE.CylinderGeometry(.13,.17,.68,12),clothes);body.position.y=.98;g.add(body);
-  const head=new THREE.Mesh(new THREE.SphereGeometry(.135,14,12),skin);head.position.y=1.43;g.add(head);
-  for(const x of [-.075,.075]){
-    const leg=new THREE.Mesh(new THREE.CylinderGeometry(.045,.055,.48,8),pants);leg.position.set(x,.39,0);g.add(leg);
-    const foot=new THREE.Mesh(new THREE.BoxGeometry(.10,.08,.20),shoe);foot.position.set(x,.13,.05);g.add(foot);
-  }
-  for(const x of [-.19,.19]){
-    const arm=new THREE.Mesh(new THREE.CylinderGeometry(.045,.05,.48,8),clothes);arm.position.set(x,1.0,0);arm.rotation.z=x<0?-.12:.12;g.add(arm);
-  }
-  g.userData.baseColor=color;
-  return g;
+  const skin=mat('#d9ad8c',0,.72), clothes=mat(color,.02,.62), pants=mat('#26384d',0,.78), shoe=mat('#182433',.04,.62), hair=mat('#34271f',0,.9), detail=mat('#f0d5bd',0,.7);
+  function sphere(x,y,z,sx,sy,sz,m){const o=new THREE.Mesh(new THREE.SphereGeometry(1,18,14),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;g.add(o);return o;}
+  function limb(a,b,r1,r2,m){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=new THREE.Vector3().subVectors(B,A);const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r2,r1,d.length(),12),m);mesh.position.copy(A).add(B).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());mesh.castShadow=true;g.add(mesh);sphere(...a,r1,r1,r1,m);sphere(...b,r2,r2,r2,m);return mesh;}
+  sphere(-.095,.10,.055,.105,.075,.19,shoe);sphere(.095,.10,.055,.105,.075,.19,shoe);
+  limb([-.095,.18,0],[-.11,.72,0],.075,.085,pants);limb([.095,.18,0],[.11,.72,0],.075,.085,pants);
+  sphere(0,1.00,0,.245,.34,.145,clothes);sphere(0,1.23,0,.19,.13,.14,clothes);sphere(0,1.34,0,.075,.09,.075,skin);
+  sphere(0,1.52,.005,.145,.18,.14,skin);sphere(0,1.63,-.018,.148,.085,.145,hair);
+  sphere(-.145,1.52,0,.035,.055,.035,skin);sphere(.145,1.52,0,.035,.055,.035,skin);
+  sphere(-.052,1.54,.132,.014,.018,.012,hair);sphere(.052,1.54,.132,.014,.018,.012,hair);sphere(0,1.49,.145,.018,.025,.018,detail);
+  limb([-.22,1.20,0],[-.30,.83,.035],.065,.052,clothes);limb([.22,1.20,0],[.30,.83,.035],.065,.052,clothes);
+  sphere(-.30,.78,.04,.055,.07,.055,skin);sphere(.30,.78,.04,.055,.07,.055,skin);sphere(0,1.285,.12,.09,.035,.025,detail);
+  g.userData.baseColor=color;return g;
 }
 const crowd=new THREE.Group();scene.add(crowd);
 const waitingByFloor=[[],[],[],[],[]];
@@ -234,7 +236,7 @@ const colors=['#4d9fbe','#b68a5d','#58b68d','#a67fb7','#c06f73','#8caa65'];
 for(let f=0;f<5;f++){
   // One or two people visible in office / circulation area on each floor.
   const officePerson=makePerson(colors[(f+1)%colors.length]);officePerson.position.set(-5.25,f*4+.18,.55);crowd.add(officePerson);
-  const waiting=makePerson(colors[f%colors.length]);waiting.position.set(1.95,f*4+.18,.45);crowd.add(waiting);waitingByFloor[f].push(waiting);
+  const waiting=makePerson(colors[f%colors.length]);waiting.position.set(.12,f*4+.18,2.35);crowd.add(waiting);waitingByFloor[f].push(waiting);
   if(f<4){
     const stairPerson=makePerson(colors[(f+2)%colors.length]);stairPerson.scale.setScalar(.82);stairPerson.position.set(5.15,f*4+1.0,-.75);crowd.add(stairPerson);
   }
@@ -261,7 +263,7 @@ canvas.addEventListener('pointermove',e=>{if(!drag)return;theta-=(e.clientX-last
 canvas.addEventListener('wheel',e=>{radius=Math.max(10,Math.min(34,radius+e.deltaY*.018));cameraUpdate()},{passive:true});
 $('home').onclick=()=>{theta=.42;phi=1.18;radius=30;target.set(0,9.7,0);cameraUpdate()};
 let hidden=false;$('cut').onclick=()=>{hidden=!hidden;structure.visible=!hidden;$('cut').textContent=hidden?'Afficher structure':'Masquer structure'};
-let floor=0,pos=0,speed=0,moving=false,doorOpen=false,doorAnimating=false,doorStart=0,doorTarget=0,emergency=false,moveStart=0,moveDuration=0,from=0,to=0,queue=[],pending=null;
+let floor=0,pos=0,speed=0,moving=false,doorOpen=false,doorAnimating=false,doorStart=0,doorTarget=0,emergency=false,moveStart=0,moveDuration=0,from=0,to=0,queue=[],pending=null,passengerAction=null;
 const names=['RDC','R+1','R+2','R+3','R+4'];let lastDoorUpdate=0;
 function log(s){$('log').textContent=new Date().toLocaleTimeString('fr-FR')+' — '+s+'\n'+$('log').textContent}
 function notify(s,type=''){let n=$('notice');n.textContent=s;n.className='notice '+type}
@@ -294,12 +296,12 @@ function update(){
   $('load').disabled=moving||emergency;
   $('queue').innerHTML=queue.length?queue.map(x=>'<span class="chip">'+names[x]+'</span>').join(''):'<span class="muted">Aucun appel en attente</span>';
   $('open').disabled=moving||emergency||doorOpen||doorAnimating;
-  $('close').disabled=moving||emergency||(!doorOpen&&!doorAnimating);
-  $('board').disabled=moving||emergency||doorAnimating||(!doorOpen&&passengerCount>=MAX_PASSENGERS);
-  $('unboard').disabled=moving||emergency||doorAnimating||passengerCount===0;
+  $('close').disabled=moving||emergency||passengerAction!==null||(!doorOpen&&!doorAnimating);
+  $('board').disabled=moving||emergency||doorAnimating||passengerAction!==null||(!doorOpen&&passengerCount>=MAX_PASSENGERS);
+  $('unboard').disabled=moving||emergency||doorAnimating||passengerAction!==null||passengerCount===0;
   refreshLoad();
 }
-function setDoors(open){if(moving||emergency&&open)return;if(open&&moving)return;if(open&&doorOpen||!open&&!doorOpen&&!doorAnimating)return;doorTarget=open?1:0;doorAnimating=true;doorStart=performance.now();update();log(open?'Ouverture des portes':'Fermeture des portes')}
+function setDoors(open){if(moving||passengerAction!==null||emergency&&open)return;if(open&&moving)return;if(open&&doorOpen||!open&&!doorOpen&&!doorAnimating)return;doorTarget=open?1:0;doorAnimating=true;doorStart=performance.now();update();log(open?'Ouverture des portes':'Fermeture des portes')}
 function startMove(t){if(t===floor){setDoors(true);return}if(loadBlocked()){notify('Charge totale égale ou supérieure à 800 kg : départ interdit. Déchargez la cabine.','danger');log('Départ refusé — limite de charge atteinte');return}if(emergency||moving||doorOpen||doorAnimating)return;moving=true;from=pos;to=t*4;moveStart=performance.now();moveDuration=Math.max(1200,Math.abs(to-from)*1000);setStatus(t>floor?'Montée':'Descente');notify('Déplacement vers '+names[t]+' en cours.');log('Départ vers '+names[t]);update()}
 function request(t){
   if(emergency){notify('Arrêt d’urgence actif : réinitialiser avant toute commande.','danger');return}
@@ -338,6 +340,7 @@ document.querySelectorAll('[data-dest]').forEach(b=>b.addEventListener('click',(
   requestAnimationFrame(waitForClose);
 }));
 function whenDoorsOpen(action){
+  if(passengerAction!==null){notify('Patientez : un passager est en cours de passage.','warn');return}
   if(moving||emergency){notify('Embarquement et débarquement impossibles pendant le déplacement.','warn');return}
   if(doorOpen&&!doorAnimating){action();return}
   if(!doorOpen&&!doorAnimating){
@@ -359,38 +362,29 @@ $('board').onclick=()=>{
     if(passengerCount>=MAX_PASSENGERS){
       overloadInterlock=true;
       notify('11e passager refusé : capacité limitée à 10 personnes. Faites descendre au moins une personne avant le prochain départ.','danger');
-      log('11e passager refusé — interverrouillage de départ activé');
-      update();return;
+      log('11e passager refusé — interverrouillage de départ activé');update();return;
     }
-    const newPassengerCount=passengerCount+1;
-    if(cargoMass()+newPassengerCount*PERSON_MASS>800){
-      notify('Embarquement refusé : la charge totale atteindrait 800 kg.','danger');return;
-    }
+    if(cargoMass()+(passengerCount+1)*PERSON_MASS>800){notify('Embarquement refusé : la charge totale atteindrait 800 kg.','danger');return}
     const waiting=waitingByFloor[floor].find(p=>p.visible);
-    if(waiting)waiting.visible=false;
-    addRider();
-    notify('Passager embarqué : '+passengerCount+'/10.');
-    log('Embarquement : passager '+passengerCount+'/10 · '+totalMass()+' kg au total');
-    updatePassengerVisuals();
+    const walker=makePerson(colors[passengerCount%colors.length]);
+    walker.scale.setScalar(.78);
+    walker.position.set(waiting?waiting.position.x:.12,floor*4+.18,2.35);scene.add(walker);
+    passengerAction={type:'board',start:performance.now(),duration:1100,walker,waiting};
+    notify('Embarquement en cours…');log('Début de l’embarquement');update();
   });
 };
 $('unboard').onclick=()=>{
   whenDoorsOpen(()=>{
     if(passengerCount===0){notify('Aucun passager à débarquer.','warn');return}
-    const removed=riders.children[riders.children.length-1];
-    if(removed)riders.remove(removed);
-    passengerCount--;
-    waitingByFloor[floor].forEach(p=>{if(!p.visible){p.visible=true;return}});
-    if(passengerCount<MAX_PASSENGERS)overloadInterlock=false;
-    refreshPassengers();
-    notify('Un passager a débarqué : '+passengerCount+'/10.');
-    log('Débarquement : '+passengerCount+'/10 · '+totalMass()+' kg au total');
-    updatePassengerVisuals();
+    const walker=makePerson(colors[(passengerCount-1)%colors.length]);walker.scale.setScalar(.78);
+    walker.position.set(0,floor*4+.18,.55);scene.add(walker);
+    passengerAction={type:'unboard',start:performance.now(),duration:1100,walker,waiting:waitingByFloor[floor].find(p=>!p.visible)};
+    notify('Débarquement en cours…');log('Début du débarquement');update();
   });
 };
 $('reset').onclick=()=>{
-  moving=false;doorAnimating=false;emergency=false;speed=0;pos=0;floor=0;doorOpen=false;pending=null;queue=[];
-  car.position.y=0;left.position.x=-.47;right.position.x=.47;removeRiders();passengerCount=0;overloadInterlock=false;
+  if(passengerAction&&passengerAction.walker)scene.remove(passengerAction.walker);passengerAction=null;moving=false;doorAnimating=false;emergency=false;speed=0;pos=0;floor=0;doorOpen=false;pending=null;queue=[];
+  car.position.y=0;left.position.x=-.47;right.position.x=.47;landingDoors.forEach(d=>{d.left.position.x=-.49;d.right.position.x=.49});removeRiders();passengerCount=0;overloadInterlock=false;
   waitingByFloor.forEach(a=>a.forEach(p=>p.visible=true));
   $('load').value=250;refreshLoad();setStatus('À l’arrêt');notify('Système réinitialisé au RDC.');log('Réinitialisation au RDC');update();
 };
@@ -407,7 +401,8 @@ $('load').addEventListener('input',e=>{
 function animate(now){
  requestAnimationFrame(animate);
  if(moving&&!emergency){let p=Math.min(1,(now-moveStart)/moveDuration);let eased=p*p*(3-2*p);pos=from+(to-from)*eased;let derivative=6*p*(1-p);speed=Math.min(1.5,Math.abs(to-from)/ (moveDuration/1000)*derivative);car.position.y=pos;if(p>=1){moving=false;pos=to;floor=Math.round(pos/4);queue=queue.filter(x=>x!==floor);speed=0;car.position.y=pos;setStatus('À l’arrêt');notify('Arrivée au '+names[floor]+' — cabine immobilisée.');log('Arrivée au '+names[floor]);update();setTimeout(()=>{if(!emergency){setDoors(true)}},350)}}
- if(doorAnimating&&!moving){let p=Math.min(1,(now-doorStart)/650),v=doorTarget?p:1-p;left.position.x=-.48-v*.47;right.position.x=.48+v*.47;if(p>=1){doorAnimating=false;doorOpen=!!doorTarget;if(!doorOpen&&queue.length){setTimeout(nextCall,60)}else if(doorOpen&&queue.length){setTimeout(()=>{if(!emergency&&!moving&&doorOpen){setDoors(false)}},1000)}setStatus(moving?(to>from?'Montée':'Descente'):'À l’arrêt');update()}}
+ if(doorAnimating&&!moving){let p=Math.min(1,(now-doorStart)/900),v=doorTarget?p:1-p;left.position.x=-.48-v*.52;right.position.x=.48+v*.52;const ld=landingDoors[floor];if(ld){ld.left.position.x=-.49-v*.56;ld.right.position.x=.49+v*.56}if(p>=1){doorAnimating=false;doorOpen=!!doorTarget;if(!doorOpen&&queue.length){setTimeout(nextCall,60)}else if(doorOpen&&queue.length){setTimeout(()=>{if(!emergency&&!moving&&doorOpen&&passengerAction===null){setDoors(false)}},2500)}setStatus('À l’arrêt');update()}}
+ if(passengerAction){const a=passengerAction;const p=Math.min(1,(now-a.start)/a.duration);const eased=p*p*(3-2*p);if(a.type==='board'){a.walker.position.z=2.35-1.80*eased;if(p>=1){scene.remove(a.walker);if(a.waiting)a.waiting.visible=false;addRider();notify('Passager embarqué : '+passengerCount+'/10.');log('Embarquement terminé : '+passengerCount+'/10 · '+totalMass()+' kg au total');passengerAction=null;updatePassengerVisuals()}}else{a.walker.position.z=.55+1.80*eased;if(p>=1){scene.remove(a.walker);const removed=riders.children[riders.children.length-1];if(removed)riders.remove(removed);passengerCount--;if(a.waiting)a.waiting.visible=true;if(passengerCount<MAX_PASSENGERS)overloadInterlock=false;notify('Un passager a débarqué : '+passengerCount+'/10.');log('Débarquement terminé : '+passengerCount+'/10 · '+totalMass()+' kg au total');passengerAction=null;updatePassengerVisuals()}}}
  $('position').textContent=pos.toFixed(1).replace('.',',')+' m';$('speed').textContent=speed.toFixed(2).replace('.',',')+' m/s';$('doorVal').textContent=doorOpen?'Ouvertes':doorAnimating?(doorTarget?'Ouverture…':'Fermeture…'):'Fermées';
  renderer.render(scene,camera);
 }
