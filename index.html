@@ -56,7 +56,7 @@ footer{max-width:1500px;margin:auto;padding:0 16px 20px;color:#829bb5;font-size:
    <div class="metric"><span>Vitesse</span><b id="speed">0,00 m/s</b></div><div class="metric"><span>Position</span><b id="position">0,0 m</b></div>
    <div class="metric"><span>Charge</span><b id="loadVal">250 kg</b></div><div class="metric"><span>État des portes</span><b id="doorVal">Fermées</b></div>
   </div>
-  <div class="rangehead"><label for="load">Charge transportée simulée</label><b id="loadLabel">250 / 800 kg</b></div><input class="range" id="load" type="range" min="0" max="1000" step="10" value="250"><div class="meter"><i id="loadMeter"></i></div>
+  <div class="rangehead"><label for="load">Charge transportée simulée</label><b id="loadLabel">250 / 800 kg</b></div><input class="range" id="load" type="range" min="0" max="800" step="10" value="250"><div class="meter"><i id="loadMeter"></i></div>
   <div class="rangehead"><span>Surveillance de charge</span><b id="loadState">Admissible</b></div>
  </div></section>
  <section class="card"><div class="section">
@@ -98,12 +98,19 @@ const pulley=new THREE.Mesh(new THREE.TorusGeometry(.52,.065,12,36),steel);pulle
 for(let i=0;i<5;i++){const board=new THREE.Group();board.position.set(2.25,i*4,1.3);scene.add(board);cube(board,0,.12,0,.9,.24,.12,dark);let c=document.createElement('canvas');c.width=256;c.height=96;let ctx=c.getContext('2d');ctx.fillStyle='#0a1929';ctx.fillRect(0,0,256,96);ctx.fillStyle='#70e5ee';ctx.font='bold 50px Arial';ctx.textAlign='center';ctx.fillText(i===0?'RDC':'R+'+i,128,66);let tex=new THREE.CanvasTexture(c);let sign=new THREE.Mesh(new THREE.PlaneGeometry(.78,.29),new THREE.MeshBasicMaterial({map:tex}));sign.position.set(0,.13,.07);board.add(sign)}
 // Elevator car and doors
 const car=new THREE.Group();scene.add(car);
-cube(car,0,1.05,0,2.25,2.1,2.1,cabmat);cube(car,0,2.12,0,2.32,.1,2.18,steel);cube(car,0,.07,0,2.25,.14,2.1,dark);
-cube(car,0,1.08,-1.04,2.04,1.9,.035,dark);for(let x of [-1.1,1.1])cube(car,x,1.08,0,.08,1.92,2.1,steel);
-cube(car,0,1.2,-1.015,.88,1.48,.02,glass);cube(car,.72,1.2,1.06,.1,1.48,.04,gold);
-const lamp=new THREE.Mesh(new THREE.BoxGeometry(1.25,.025,1.25),new THREE.MeshBasicMaterial({color:'#effaff'}));lamp.position.set(0,2.03,0);car.add(lamp);
+// Cabine ouverte en façade pour rendre l'intérieur et les déplacements parfaitement lisibles
+cube(car,0,.08,0,2.22,.16,2.12,dark);cube(car,0,.18,0,2.12,.045,2.02,gold);
+cube(car,0,1.08,-1.02,2.18,1.88,.10,cabmat);
+for(let x of [-1.06,1.06])cube(car,x,1.08,0,.10,1.88,2.04,steel);
+cube(car,0,2.04,0,2.22,.12,2.12,dark);
+cube(car,0,1.18,-.958,1.62,1.30,.018,glass);
+cube(car,.73,1.15,-.94,.035,1.45,.025,gold);
+const lamp=new THREE.Mesh(new THREE.BoxGeometry(1.45,.035,1.35),new THREE.MeshBasicMaterial({color:'#fff3cf'}));lamp.position.set(0,1.96,0);car.add(lamp);
 const left=cube(car,-.48,1.05,1.075,.98,1.95,.07,steel),right=cube(car,.48,1.05,1.075,.98,1.95,.07,steel);
-cube(car,0,.12,1.12,2.1,.08,.12,dark);
+left.material=mat('#91a9ba',.72,.22);right.material=mat('#91a9ba',.72,.22);
+cube(car,0,.12,1.12,2.1,.08,.12,gold);
+// Habillage décoratif des portes et seuil de cabine
+cube(car,-.48,1.05,1.116,.025,1.88,.018,gold);cube(car,.48,1.05,1.116,.025,1.88,.018,gold);cube(car,0,.055,1.12,1.95,.045,.18,steel);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(200,200),mat('#091522',.1,.9));ground.rotation.x=-Math.PI/2;ground.position.y=-.55;ground.receiveShadow=true;scene.add(ground);
 // Simple passenger silhouettes for visual scale
 const people=new THREE.Group();car.add(people);
@@ -121,24 +128,25 @@ const names=['RDC','R+1','R+2','R+3','R+4'];let lastDoorUpdate=0;
 function log(s){$('log').textContent=new Date().toLocaleTimeString('fr-FR')+' — '+s+'\n'+$('log').textContent}
 function notify(s,type=''){let n=$('notice');n.textContent=s;n.className='notice '+type}
 function setStatus(s){$('status').innerHTML='● '+s+'<br><small>'+(doorOpen?'Portes ouvertes':doorAnimating?(doorTarget?'Ouverture des portes':'Fermeture des portes'):'Portes fermées')+'</small>';$('hudState').textContent=s.toUpperCase()}
-function update(){let f=Math.max(0,Math.min(4,Math.round(pos/4)));$('floorText').textContent=names[floor];$('hudFloor').textContent=names[floor];$('position').textContent=pos.toFixed(1).replace('.',',')+' m';$('speed').textContent=speed.toFixed(2).replace('.',',')+' m/s';$('doorVal').textContent=doorOpen?'Ouvertes':'Fermées';document.querySelectorAll('.floor').forEach(b=>{b.classList.toggle('active',+b.dataset.floor===floor);b.disabled=moving||emergency});$('queue').innerHTML=queue.length?queue.map(x=>'<span class="chip">'+names[x]+'</span>').join(''):'<span class="muted">Aucun appel en attente</span>'}
+function loadBlocked(){return +$('load').value>=800}
+function update(){$('floorText').textContent=names[floor];$('hudFloor').textContent=names[floor];$('position').textContent=pos.toFixed(1).replace('.',',')+' m';$('speed').textContent=speed.toFixed(2).replace('.',',')+' m/s';$('doorVal').textContent=doorOpen?'Ouvertes':'Fermées';document.querySelectorAll('.floor').forEach(b=>{b.classList.toggle('active',+b.dataset.floor===floor);b.disabled=emergency});$('load').disabled=moving||emergency;$('queue').innerHTML=queue.length?queue.map(x=>'<span class="chip">'+names[x]+'</span>').join(''):'<span class="muted">Aucun appel en attente</span>'}
 function setDoors(open){if(moving||emergency&&open)return;doorTarget=open?1:0;doorAnimating=true;doorStart=performance.now();log(open?'Ouverture des portes':'Fermeture des portes')}
-function startMove(t){if(t===floor){setDoors(true);return}moving=true;from=pos;to=t*4;moveStart=performance.now();moveDuration=Math.max(1400,Math.abs(to-from)/1.5*1000);setStatus(t>floor?'Montée':'Descente');notify('Déplacement vers '+names[t]+' en cours.');log('Départ vers '+names[t])}
-function request(t){if(emergency){notify('Arrêt d’urgence actif : réinitialiser avant toute commande.','danger');return}if(moving){if(t!==floor&&!queue.includes(t))queue.push(t);update();log('Appel mémorisé : '+names[t]);return}if(t===floor){if(!doorOpen)setDoors(true);return}if(doorOpen||doorAnimating){pending=t;setDoors(false);return}startMove(t)}
-function nextCall(){if(queue.length&&!emergency&&!moving&&!doorOpen&&!doorAnimating){let t=queue.shift();startMove(t);update()}}
+function startMove(t){if(t===floor){setDoors(true);return}if(loadBlocked()){notify('Charge maximale de 800 kg atteinte : départ interdit. Déchargez la cabine avant tout déplacement.','danger');log('Départ refusé — charge maximale atteinte (800 kg)');return}if(emergency||moving)return;moving=true;from=pos;to=t*4;moveStart=performance.now();moveDuration=Math.max(1400,Math.abs(to-from)/1.5*1000);setStatus(t>floor?'Montée':'Descente');notify('Déplacement vers '+names[t]+' en cours.');log('Départ vers '+names[t]);update()}
+function request(t){if(emergency){notify('Arrêt d’urgence actif : réinitialiser avant toute commande.','danger');return}if(t===floor&&!moving&&!doorOpen){setDoors(true);return}if(moving||doorOpen||doorAnimating){if(!queue.includes(t))queue.push(t);update();log('Appel mémorisé : '+names[t]);if(!moving&&doorOpen)setDoors(false);return}startMove(t)}
+function nextCall(){if(queue.length&&!emergency&&!moving&&!doorOpen&&!doorAnimating){let t=queue.shift();if(t===floor){setDoors(true)}else if(loadBlocked()){queue.unshift(t);notify('Appel en attente : départ interdit, charge maximale atteinte (800 kg).','danger')}else{startMove(t)}update()}}
 document.querySelectorAll('.floor').forEach(b=>b.addEventListener('click',()=>request(+b.dataset.floor)));
 $('open').onclick=()=>{if(!moving)setDoors(true)};$('close').onclick=()=>{if(!moving)setDoors(false)};
 $('stop').onclick=()=>{emergency=true;moving=false;doorAnimating=false;speed=0;queue=[];setStatus('ARRÊT D’URGENCE');notify('Arrêt d’urgence simulé : mouvement interrompu.','danger');log('ARRÊT D’URGENCE activé');update()};
 $('reset').onclick=()=>{moving=false;doorAnimating=false;emergency=false;speed=0;pos=0;floor=0;doorOpen=false;pending=null;queue=[];car.position.y=0;left.position.x=-.48;right.position.x=.48;setStatus('À l’arrêt');notify('Système réinitialisé au RDC.');log('Réinitialisation au RDC');update()};
-$('load').addEventListener('input',e=>{let v=+e.target.value;$('loadVal').textContent=v+' kg';$('loadLabel').textContent=v+' / 800 kg';$('loadMeter').style.width=Math.min(100,v/800*100)+'%';$('loadState').textContent=v>800?'Surcharge':'Admissible';notify(v>800?'Surcharge détectée : nouveau départ interdit.':'Charge admissible. ',v>800?'danger':'')});
+$('load').addEventListener('input',e=>{let v=+e.target.value;let blocked=v>=800;$('loadVal').textContent=v+' kg';$('loadLabel').textContent=v+' / 800 kg';$('loadMeter').style.width=Math.min(100,v/800*100)+'%';$('loadState').textContent=blocked?'LIMITE ATTEINTE':'Admissible';$('loadState').style.color=blocked?'#ff8b98':'#9df0c7';notify(blocked?'Limite de 800 kg atteinte : départ interdit. Réduisez la charge pour repartir.':'Charge admissible. ',blocked?'danger':'');if(blocked)log('Limite de charge atteinte — départ interdit');else if(queue.length&&!moving&&!doorOpen&&!doorAnimating&&!emergency){setTimeout(nextCall,80)}});
 function animate(now){
  requestAnimationFrame(animate);
- if(moving&&!emergency){let p=Math.min(1,(now-moveStart)/moveDuration);let eased=p*p*(3-2*p);pos=from+(to-from)*eased;let derivative=6*p*(1-p);speed=Math.abs(to-from)/ (moveDuration/1000)*derivative;car.position.y=pos;if(p>=1){moving=false;pos=to;floor=Math.round(pos/4);speed=0;car.position.y=pos;setStatus('À l’arrêt');notify('Arrivée au '+names[floor]+' — cabine immobilisée.');log('Arrivée au '+names[floor]);update();setTimeout(()=>{if(!emergency){setDoors(true)}},350)}}
- if(doorAnimating){let p=Math.min(1,(now-doorStart)/650),v=doorTarget?p:1-p;left.position.x=-.48-v*.47;right.position.x=.48+v*.47;if(p>=1){doorAnimating=false;doorOpen=!!doorTarget;if(!doorOpen&&pending!==null){let t=pending;pending=null;startMove(t)}else if(doorOpen&&queue.length){setTimeout(()=>{if(!emergency&&!moving){setDoors(false);setTimeout(nextCall,700)}},1100)}setStatus(moving?(to>from?'Montée':'Descente'):'À l’arrêt');update()}}
+ if(moving&&!emergency){let p=Math.min(1,(now-moveStart)/moveDuration);let eased=p*p*(3-2*p);pos=from+(to-from)*eased;let derivative=6*p*(1-p);speed=Math.abs(to-from)/ (moveDuration/1000)*derivative;car.position.y=pos;if(p>=1){moving=false;pos=to;floor=Math.round(pos/4);queue=queue.filter(x=>x!==floor);speed=0;car.position.y=pos;setStatus('À l’arrêt');notify('Arrivée au '+names[floor]+' — cabine immobilisée.');log('Arrivée au '+names[floor]);update();setTimeout(()=>{if(!emergency){setDoors(true)}},350)}}
+ if(doorAnimating){let p=Math.min(1,(now-doorStart)/650),v=doorTarget?p:1-p;left.position.x=-.48-v*.47;right.position.x=.48+v*.47;if(p>=1){doorAnimating=false;doorOpen=!!doorTarget;if(!doorOpen&&queue.length){setTimeout(nextCall,60)}else if(doorOpen&&queue.length){setTimeout(()=>{if(!emergency&&!moving&&doorOpen){setDoors(false)}},1000)}setStatus(moving?(to>from?'Montée':'Descente'):'À l’arrêt');update()}}
  $('position').textContent=pos.toFixed(1).replace('.',',')+' m';$('speed').textContent=speed.toFixed(2).replace('.',',')+' m/s';$('doorVal').textContent=doorOpen?'Ouvertes':doorAnimating?(doorTarget?'Ouverture…':'Fermeture…'):'Fermées';
  renderer.render(scene,camera);
 }
-update();requestAnimationFrame(animate);
+$('loadVal').textContent=$('load').value+' kg';$('loadLabel').textContent=$('load').value+' / 800 kg';$('loadMeter').style.width=(+$('load').value/800*100)+'%';update();requestAnimationFrame(animate);
 </script>
 </body>
 </html>
