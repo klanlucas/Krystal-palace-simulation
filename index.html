@@ -48,10 +48,16 @@ footer{max-width:1500px;margin:auto;padding:0 16px 20px;color:#829bb5;font-size:
   <h3 style="margin-top:14px">Appel / destination — sélectionnez un étage</h3>
   <div class="floorgrid"><button class="floor active" data-floor="0">RDC</button><button class="floor" data-floor="1">R+1</button><button class="floor" data-floor="2">R+2</button><button class="floor" data-floor="3">R+3</button><button class="floor" data-floor="4">R+4</button></div>
   <div class="queue" id="queue"><span class="muted">Aucun appel en attente</span></div>
+  <h3 style="margin-top:14px">Boutons de destination à l’intérieur de la cabine</h3>
+  <div class="muted" style="margin:-5px 0 8px">Après l’embarquement, sélectionnez l’étage souhaité depuis la cabine.</div>
+  <div class="floorgrid" id="cabinDestinations">
+   <button class="floor" data-dest="0" disabled>RDC</button><button class="floor" data-dest="1" disabled>R+1</button><button class="floor" data-dest="2" disabled>R+2</button><button class="floor" data-dest="3" disabled>R+3</button><button class="floor" data-dest="4" disabled>R+4</button>
+  </div>
+  <div class="muted" id="cabinHint" style="margin-top:6px">En attente de passagers à bord.</div>
   <div class="actions"><button class="btn green" id="open">↔ Ouvrir les portes</button><button class="btn" id="close">⇥ Fermer les portes</button><button class="btn red" id="stop">■ Arrêt d'urgence</button><button class="btn" id="reset">↻ Réinitialiser</button></div>
   <h3 style="margin-top:14px">Gestion des passagers</h3>
   <div class="actions"><button class="btn green" id="board">＋ Faire monter 1 personne</button><button class="btn" id="unboard">− Faire descendre les passagers</button></div>
-  <div class="muted" id="passengerInfo" style="margin-top:7px">0 / 10 passagers · 0 kg de passagers · 250 kg de charge complémentaire</div>
+  <div class="muted" id="passengerInfo" style="margin-top:7px">0 / 10 passagers · 0 kg de passagers · 0 kg de charge complémentaire</div>
   <div class="notice" id="notice">Système prêt — aucune anomalie détectée.</div>
  </div></section>
  <section class="card"><div class="section">
@@ -59,7 +65,7 @@ footer{max-width:1500px;margin:auto;padding:0 16px 20px;color:#829bb5;font-size:
    <div class="metric"><span>Vitesse</span><b id="speed">0,00 m/s</b></div><div class="metric"><span>Position</span><b id="position">0,0 m</b></div>
    <div class="metric"><span>Charge</span><b id="loadVal">250 kg</b></div><div class="metric"><span>État des portes</span><b id="doorVal">Fermées</b></div>
   </div>
-  <div class="rangehead"><label for="load">Charge complémentaire (en plus des passagers)</label><b id="loadLabel">250 / 800 kg</b></div><input class="range" id="load" type="range" min="0" max="800" step="10" value="250"><div class="meter"><i id="loadMeter"></i></div>
+  <div class="rangehead"><label for="load">Charge complémentaire (en plus des passagers)</label><b id="loadLabel">0 / 1 000 kg</b></div><input class="range" id="load" type="range" min="0" max="1000" step="10" value="0"><div class="meter"><i id="loadMeter"></i></div>
   <div class="rangehead"><span>Surveillance de charge</span><b id="loadState">Admissible</b></div>
  </div></section>
  <section class="card"><div class="section">
@@ -211,6 +217,16 @@ cube(car,0,1.18,-.925,1.55,1.28,.018,glass);
 cube(car,0,1.96,0,1.35,.035,1.2,new THREE.MeshBasicMaterial({color:'#fff3cf'}));
 const left=cube(car,-.47,1.05,1.04,.94,1.95,.07,steel),right=cube(car,.47,1.05,1.04,.94,1.95,.07,steel);
 left.material=mat('#91a9ba',.72,.22);right.material=mat('#91a9ba',.72,.22);
+// In-cabin operating panel: mounted on the right-hand interior wall.
+const cabinPanel=mat('#172b40',.35,.42), cabinButtonOff=mat('#d6e3eb',.2,.35), cabinLed=mat('#62dce9',.25,.28);
+cube(car,.955,1.18,.18,.045,.92,.34,cabinPanel);
+for(let i=0;i<5;i++){
+  const by=1.48-i*.15;
+  const key=new THREE.Mesh(new THREE.CylinderGeometry(.047,.047,.025,20),cabinButtonOff);
+  key.rotation.z=Math.PI/2;key.position.set(.925,by,.18);key.castShadow=true;car.add(key);
+  const led=new THREE.Mesh(new THREE.SphereGeometry(.018,10,8),cabinLed);
+  led.position.set(.923,by,.29);car.add(led);
+}
 cube(car,0,.12,1.08,2.0,.08,.12,gold);
 cube(car,-.47,1.05,1.08,.025,1.88,.018,gold);cube(car,.47,1.05,1.08,.025,1.88,.018,gold);
 
@@ -236,7 +252,13 @@ const colors=['#4d9fbe','#b68a5d','#58b68d','#a67fb7','#c06f73','#8caa65'];
 for(let f=0;f<5;f++){
   // One or two people visible in office / circulation area on each floor.
   const officePerson=makePerson(colors[(f+1)%colors.length]);officePerson.position.set(-5.25,f*4+.18,.55);crowd.add(officePerson);
-  const waiting=makePerson(colors[f%colors.length]);waiting.position.set(.12,f*4+.18,2.35);crowd.add(waiting);waitingByFloor[f].push(waiting);
+  // Ten visible waiting passengers at each landing, available for boarding.
+  for(let n=0;n<10;n++){
+    const waiting=makePerson(colors[(f+n)%colors.length]);
+    waiting.scale.setScalar(.72);
+    waiting.position.set(-1.05+(n%5)*.52,f*4+.18,2.25+Math.floor(n/5)*.48);
+    crowd.add(waiting);waitingByFloor[f].push(waiting);
+  }
   if(f<4){
     const stairPerson=makePerson(colors[(f+2)%colors.length]);stairPerson.scale.setScalar(.82);stairPerson.position.set(5.15,f*4+1.0,-.75);crowd.add(stairPerson);
   }
@@ -268,18 +290,17 @@ const names=['RDC','R+1','R+2','R+3','R+4'];let lastDoorUpdate=0;
 function log(s){$('log').textContent=new Date().toLocaleTimeString('fr-FR')+' — '+s+'\n'+$('log').textContent}
 function notify(s,type=''){let n=$('notice');n.textContent=s;n.className='notice '+type}
 function setStatus(s){$('status').innerHTML='● '+s+'<br><small>'+(doorOpen?'Portes ouvertes':doorAnimating?(doorTarget?'Ouverture des portes':'Fermeture des portes'):'Portes fermées')+'</small>';$('hudState').textContent=s.toUpperCase()}
-const MAX_PASSENGERS=10, PERSON_MASS=75;
+const MAX_PASSENGERS=10, PERSON_MASS=80;
 let overloadInterlock=false;
 function cargoMass(){return +$('load').value}
 function totalMass(){return cargoMass()+passengerCount*PERSON_MASS}
-function loadBlocked(){return totalMass()>=800||passengerCount>MAX_PASSENGERS||overloadInterlock}
+function loadBlocked(){return totalMass()>800||passengerCount>MAX_PASSENGERS||overloadInterlock}
 function refreshLoad(){
-  const total=totalMass(), remaining=Math.max(0,800-passengerCount*PERSON_MASS);
-  $('load').max=remaining;
-  if(cargoMass()>remaining)$('load').value=remaining;
+  const total=totalMass();
+  $('load').max=1000;
   $('loadVal').textContent=total+' kg';
-  $('loadLabel').textContent=total+' / 800 kg';
-  $('loadMeter').style.width=Math.min(100,total/800*100)+'%';
+  $('loadLabel').textContent=total+' / 1 000 kg';
+  $('loadMeter').style.width=Math.min(100,total/1000*100)+'%';
   $('loadState').textContent=loadBlocked()?'DÉPART INTERDIT':'Admissible';
   $('loadState').style.color=loadBlocked()?'#ff8b98':'#9df0c7';
   $('passengerInfo').textContent=passengerCount+' / 10 passagers · '+(passengerCount*PERSON_MASS)+' kg de passagers · '+cargoMass()+' kg de charge complémentaire';
@@ -297,48 +318,27 @@ function update(){
   $('queue').innerHTML=queue.length?queue.map(x=>'<span class="chip">'+names[x]+'</span>').join(''):'<span class="muted">Aucun appel en attente</span>';
   $('open').disabled=moving||emergency||doorOpen||doorAnimating;
   $('close').disabled=moving||emergency||passengerAction!==null||(!doorOpen&&!doorAnimating);
-  $('board').disabled=moving||emergency||doorAnimating||passengerAction!==null||(!doorOpen&&passengerCount>=MAX_PASSENGERS);
+  $('board').disabled=moving||emergency||doorAnimating||passengerAction!==null;
   $('unboard').disabled=moving||emergency||doorAnimating||passengerAction!==null||passengerCount===0;
-  refreshLoad();
-}
-function setDoors(open){if(moving||passengerAction!==null||emergency&&open)return;if(open&&moving)return;if(open&&doorOpen||!open&&!doorOpen&&!doorAnimating)return;doorTarget=open?1:0;doorAnimating=true;doorStart=performance.now();update();log(open?'Ouverture des portes':'Fermeture des portes')}
-function startMove(t){if(t===floor){setDoors(true);return}if(loadBlocked()){notify('Charge totale égale ou supérieure à 800 kg : départ interdit. Déchargez la cabine.','danger');log('Départ refusé — limite de charge atteinte');return}if(emergency||moving||doorOpen||doorAnimating)return;moving=true;from=pos;to=t*4;moveStart=performance.now();moveDuration=Math.max(1200,Math.abs(to-from)*1000);setStatus(t>floor?'Montée':'Descente');notify('Déplacement vers '+names[t]+' en cours.');log('Départ vers '+names[t]);update()}
-function request(t){
-  if(emergency){notify('Arrêt d’urgence actif : réinitialiser avant toute commande.','danger');return}
-  // At a stop with doors open, the same floor buttons choose the passengers' destination.
-  if(!moving&&doorOpen){
-    if(t===floor){notify('La cabine est déjà à cet étage. Faites embarquer ou débarquer les passagers.');return}
-    if(!queue.includes(t))queue.push(t);
-    log('Destination sélectionnée : '+names[t]);
-    setDoors(false);
-    const launch=()=>{
-      if(!doorAnimating&&!doorOpen&&!moving){
-        if(loadBlocked()){notify('Départ interdit : vérifiez la charge et le nombre de passagers.','danger');update();return}
-        const next=queue.shift();if(next!==undefined)startMove(next);
-      } else requestAnimationFrame(launch);
-    };
-    requestAnimationFrame(launch);update();return;
-  }
-  if(t===floor&&!moving&&!doorOpen&&!doorAnimating){setDoors(true);return}
-  if(moving||doorOpen||doorAnimating){
-    if(!queue.includes(t))queue.push(t);
-    update();log('Appel mémorisé : '+names[t]);
-    if(!moving&&doorOpen)setDoors(false);
-    return;
-  }
-  startMove(t);
-}
-function nextCall(){if(queue.length&&!emergency&&!moving&&!doorOpen&&!doorAnimating){let t=queue.shift();if(t===floor){setDoors(true)}else if(loadBlocked()){queue.unshift(t);notify('Appel en attente : départ interdit, charge maximale atteinte (800 kg).','danger')}else{startMove(t)}update()}}
-document.querySelectorAll('.floor[data-floor]').forEach(b=>b.addEventListener('click',()=>request(+b.dataset.floor)));
-document.querySelectorAll('[data-dest]').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('[data-dest]').forEach(b=>b.addEventListener('click',()=>{
   const t=+b.dataset.dest;
   if(emergency){notify('Arrêt d’urgence actif : réinitialiser avant toute commande.','danger');return}
-  if(moving){if(!queue.includes(t))queue.push(t);notify('Destination mémorisée : '+names[t]);update();return}
-  if(!doorOpen){notify('Ouvrez les portes et faites embarquer les passagers avant de choisir la destination.','warn');return}
+  if(passengerCount===0){notify('Aucun passager à bord : embarquez avant de choisir une destination.','warn');return}
+  if(moving||doorAnimating||!doorOpen){notify('La sélection d’étage est disponible lorsque la cabine est arrêtée et les portes ouvertes.','warn');return}
+  if(t===floor){notify('La cabine se trouve déjà à cet étage.','warn');return}
+  if(!queue.includes(t))queue.push(t);
+  log('Bouton cabine activé : destination '+names[t]);
+  notify('Destination '+names[t]+' sélectionnée depuis la cabine.');
   setDoors(false);
-  const waitForClose=()=>{if(!doorAnimating&&!doorOpen&&!moving){startMove(t)}else requestAnimationFrame(waitForClose)};
-  requestAnimationFrame(waitForClose);
+  const waitForClose=()=>{
+    if(!doorAnimating&&!doorOpen&&!moving){
+      if(loadBlocked()){notify('SURCHARGE : la cabine ne peut pas bouger, la charge dépasse 800 kg. Réduisez la charge.','danger');update();return}
+      const next=queue.shift();if(next!==undefined)startMove(next);
+    }else requestAnimationFrame(waitForClose);
+  };
+  requestAnimationFrame(waitForClose);update();
 }));
+}
 function whenDoorsOpen(action){
   if(passengerAction!==null){notify('Patientez : un passager est en cours de passage.','warn');return}
   if(moving||emergency){notify('Embarquement et débarquement impossibles pendant le déplacement.','warn');return}
@@ -364,7 +364,7 @@ $('board').onclick=()=>{
       notify('11e passager refusé : capacité limitée à 10 personnes. Faites descendre au moins une personne avant le prochain départ.','danger');
       log('11e passager refusé — interverrouillage de départ activé');update();return;
     }
-    if(cargoMass()+(passengerCount+1)*PERSON_MASS>800){notify('Embarquement refusé : la charge totale atteindrait 800 kg.','danger');return}
+    if(cargoMass()+(passengerCount+1)*PERSON_MASS>1000){notify('Embarquement refusé : la jauge maximale de 1 000 kg serait dépassée.','danger');return}
     const waiting=waitingByFloor[floor].find(p=>p.visible);
     const walker=makePerson(colors[passengerCount%colors.length]);
     walker.scale.setScalar(.78);
@@ -386,16 +386,18 @@ $('reset').onclick=()=>{
   if(passengerAction&&passengerAction.walker)scene.remove(passengerAction.walker);passengerAction=null;moving=false;doorAnimating=false;emergency=false;speed=0;pos=0;floor=0;doorOpen=false;pending=null;queue=[];
   car.position.y=0;left.position.x=-.47;right.position.x=.47;landingDoors.forEach(d=>{d.left.position.x=-.49;d.right.position.x=.49});removeRiders();passengerCount=0;overloadInterlock=false;
   waitingByFloor.forEach(a=>a.forEach(p=>p.visible=true));
-  $('load').value=250;refreshLoad();setStatus('À l’arrêt');notify('Système réinitialisé au RDC.');log('Réinitialisation au RDC');update();
+  $('load').value=0;refreshLoad();setStatus('À l’arrêt');notify('Système réinitialisé au RDC.');log('Réinitialisation au RDC');update();
 };
 $('load').addEventListener('input',e=>{
-  const maxCargo=Math.max(0,800-passengerCount*PERSON_MASS);
-  if(+e.target.value>maxCargo)e.target.value=maxCargo;
   refreshLoad();
-  if(loadBlocked()){
-    notify('Charge maximale atteinte : départ interdit. Réduisez la charge ou faites débarquer un passager.','danger');
-    log('Départ interdit — surcharge ou limite de capacité');
-  }else notify('Charge admissible.');
+  if(totalMass()>800){
+    notify('SURCHARGE : la cabine ne peut pas bouger, la charge dépasse 800 kg. Réduisez la charge.','danger');
+    log('Départ interdit — surcharge : '+totalMass()+' kg pour une limite de 800 kg');
+  }else if(totalMass()===800){
+    notify('Charge à la limite autorisée : 800 kg. Le déplacement est autorisé.','');
+    log('Charge maximale autorisée atteinte : 800 kg');
+  }else notify('Charge admissible : déplacement autorisé.');
+
   update();
 });
 function animate(now){
